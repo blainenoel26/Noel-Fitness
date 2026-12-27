@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DAYS, type SessionLength } from "./program";
+import { DAYS, weekInfo, type SessionLength } from "./program";
 import type { EquipmentSettings } from "./exercises";
 import { supabase } from "./supabase";
 
@@ -161,13 +161,19 @@ export async function deleteSession(id: string) {
   if (data.session) await sb.from("workout_sessions").delete().eq("id", id);
 }
 
-// Most recent logged sets for an exercise (from the latest session that has it).
+// Most recent logged sets for an exercise. Deload sessions are skipped so their
+// reduced weights don't become the new baseline; they only count when there is
+// nothing else to go on.
 export function lastSetsFor(sessions: Session[], exerciseId: string): { sets: SetLog[]; unit: Unit } | null {
+  let deload: { sets: SetLog[]; unit: Unit } | null = null;
   for (let i = sessions.length - 1; i >= 0; i--) {
     const sets = sessions[i].sets.filter((s) => s.exerciseId === exerciseId);
-    if (sets.length) return { sets, unit: sessions[i].unit };
+    if (!sets.length) continue;
+    const found = { sets, unit: sessions[i].unit };
+    if (!weekInfo(sessions[i].week).deload) return found;
+    deload ??= found;
   }
-  return null;
+  return deload;
 }
 
 // ---------- cloud sync ----------
