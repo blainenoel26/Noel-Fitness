@@ -12,7 +12,7 @@ export default function Today() {
 
   useEffect(() => {
     try {
-      const a = JSON.parse(localStorage.getItem("as.active") ?? "null");
+      const a = JSON.parse(localStorage.getItem("as.active2") ?? "null");
       setResumeDay(a?.dayId ?? null);
     } catch {
       /* ignore */

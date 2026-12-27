@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import MotionDemo from "@/components/Motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { EXERCISES, canDo, resolveExercise, videoUrl, type Exercise } from "@/lib/exercises";
+import { EXERCISES, canDo, resolveExercise, type Exercise } from "@/lib/exercises";
 import {
-  PREP_SECONDS,
+ 
   SWITCH_SECONDS,
   buildSteps,
   estimateCalories,
@@ -38,7 +39,7 @@ interface Active {
   swaps: Record<string, string>;
 }
 
-const K_ACTIVE = "as.active";
+const K_ACTIVE = "as.active2"; // renamed when the warm-up was removed, because saved step numbers shifted
 const GET_READY = 10; // seconds before a set that doesn't follow a rest
 
 function loadActive(dayId: string): Active | null {
@@ -262,13 +263,13 @@ export default function Player({ dayId }: { dayId: string }) {
   const startWork = (i: number) => {
     const st = steps[i];
     if (!st || st.kind === "prep") return;
-    const secs = st.kind === "warmup" ? st.move.seconds : workSeconds(st, exFor(st));
+    const secs = workSeconds(st, exFor(st));
     setPhase("work");
     timer.start(secs, "work");
     beep(1, 990, 0.15);
   };
 
-  // Move to step i. `flowing` = we're in the automatic flow (after a rest or warm-up move).
+  // Move to step i. `flowing` = we're in the automatic flow (after a rest).
   const enter = (i: number, flowing: boolean) => {
     const target = Math.max(0, Math.min(steps.length, i));
     timer.stop();
@@ -279,15 +280,12 @@ export default function Player({ dayId }: { dayId: string }) {
       setPhase("idle");
       return;
     }
-    if (!auto || !flowing) {
+    // The weights screen always waits for a tap.
+    if (!auto || !flowing || st.kind === "prep") {
       setPhase("idle");
       return;
     }
-    if (st.kind === "warmup") startWork(target);
-    else if (st.kind === "prep") {
-      setPhase("ready");
-      timer.start(PREP_SECONDS, "ready");
-    } else if (steps[target - 1]?.kind === "prep" || (steps[target - 1]?.kind === "set" && phase === "rest")) startWork(target);
+    if (phase === "rest") startWork(target);
     else {
       setPhase("ready");
       timer.start(GET_READY, "ready");
@@ -309,12 +307,7 @@ export default function Player({ dayId }: { dayId: string }) {
 
   const finishWork = () => {
     timer.stop();
-    if (!step) return;
-    if (step.kind === "warmup" || step.kind === "prep") {
-      beep(1, 660);
-      enter(idx + 1, auto);
-      return;
-    }
+    if (step?.kind !== "set") return;
     commit();
     beep(2, 660);
     if (idx + 1 >= steps.length) {
@@ -335,12 +328,8 @@ export default function Player({ dayId }: { dayId: string }) {
   const begin = () => {
     unlockAudio();
     if (!step) return;
-    if (step.kind === "prep") {
-      if (auto) {
-        setPhase("ready");
-        timer.start(PREP_SECONDS, "ready");
-      } else enter(idx + 1, false);
-    } else if (step.kind === "warmup" || !auto) startWork(idx);
+    if (step.kind === "prep") enter(idx + 1, true);
+    else if (!auto) startWork(idx);
     else {
       setPhase("ready");
       timer.start(GET_READY, "ready");
@@ -349,7 +338,7 @@ export default function Player({ dayId }: { dayId: string }) {
 
   const handlers = useRef<Partial<Record<Phase, () => void>>>({});
   handlers.current = {
-    ready: () => (step?.kind === "prep" ? enter(idx + 1, true) : startWork(idx)),
+    ready: () => startWork(idx),
     work: finishWork,
     rest: finishRest,
   };
@@ -363,13 +352,13 @@ export default function Player({ dayId }: { dayId: string }) {
     lastTick.current = sec;
     if ((phase === "ready" || phase === "rest") && sec >= 1 && sec <= 3) beep(1, 660, 0.08);
     // heads-up that the current timer is about to end
-    if (sec === 10 && timer.total > 15 && (phase !== "ready" || step?.kind === "prep")) beep(2, 1250, 0.1, 0.48); // 20% louder than other cues
+    if (sec === 10 && timer.total > 15 && phase !== "ready") beep(2, 1250, 0.1, 0.48); // 20% louder than other cues
     if (phase === "work" && ex?.perSide && setStep) {
       const side = (timer.total - SWITCH_SECONDS) / 2;
       const el = timer.total - timer.left;
       if (Math.abs(el - side) < 0.6) beep(2, 520, 0.12);
     }
-  }, [timer.left, timer.running, timer.total, phase, ex?.perSide, setStep, step?.kind]);
+  }, [timer.left, timer.running, timer.total, phase, ex?.perSide, setStep]);
 
   if (!active || !store.loaded) return <div className="screen center muted">Loading…</div>;
 
@@ -482,40 +471,6 @@ export default function Player({ dayId }: { dayId: string }) {
     </button>
   );
 
-  // ---------- warm-up ----------
-  if (step.kind === "warmup") {
-    const firstSet = steps.findIndex((s) => s.kind === "prep");
-    return (
-      <div className="screen player">
-        {header}
-        <div className="chip">
-          Warm-up {step.index + 1}/{step.total}
-        </div>
-        <h1 className="ex-name">{step.move.name}</h1>
-        <p className="lead">{step.move.cue}</p>
-        <div className={`timer-ring ${timer.paused ? "paused" : ""}`}>{phase === "work" ? clock(timer.left) : clock(step.move.seconds)}</div>
-        {phase === "work" ? (
-          <div className="control-row">
-            {pauseBtn}
-            <button className="btn ghost grow" onClick={finishWork}>
-              Next move ›
-            </button>
-          </div>
-        ) : (
-          <button className="btn primary block" onClick={begin}>
-            ▶ {idx === 0 && auto ? "Start workout" : `Start ${step.move.seconds}s`}
-          </button>
-        )}
-        <button className="btn ghost block" onClick={() => enter(firstSet, auto && phase !== "idle")}>
-          Skip warm-up ››
-        </button>
-        {idx === 0 && auto && phase === "idle" && (
-          <p className="small muted center-text">Hands-free: the workout runs itself from here. Pause or skip any time.</p>
-        )}
-      </div>
-    );
-  }
-
   // ---------- weights you'll need ----------
   if (step.kind === "prep") {
     const seen = new Set<string>();
@@ -532,15 +487,11 @@ export default function Player({ dayId }: { dayId: string }) {
     for (const it of items) if (it.weight != null) need.set(it.weight, Math.max(need.get(it.weight) ?? 0, it.ex.pair ? 2 : 1));
     const grab = [...need].sort((a, b) => b[0] - a[0]);
     const unknown = items.some((it) => it.weight == null);
-    const leave = () => enter(idx + 1, auto && phase !== "idle");
 
     return (
       <div className="screen player">
         {header}
-        <div className="row-between">
-          <div className="chip">Set up</div>
-          {phase === "ready" && <div className={`small ${timer.paused ? "muted" : "accent"}`}>Starting in {clock(timer.left)}</div>}
-        </div>
+        <div className="chip">Set up</div>
         <h1 className="ex-name">Weights you&apos;ll need</h1>
         {grab.length > 0 && (
           <div className="card">
@@ -571,22 +522,10 @@ export default function Player({ dayId }: { dayId: string }) {
             ? "\"pick\" = no history yet: choose a weight you could lift ~3 more reps than the target."
             : "Based on your last workouts, including any weight increases you've earned."}
         </p>
-        <div className="control-row">
-          {phase === "ready" && pauseBtn}
-          <button className="btn primary grow" onClick={leave}>
-            I&apos;m ready ›
-          </button>
-          {phase === "ready" && (
-            <button className="btn ghost" onClick={() => timer.add(15)}>
-              +15s
-            </button>
-          )}
-        </div>
-        {phase === "idle" && auto && (
-          <button className="btn ghost block" onClick={begin}>
-            ▶ Resume countdown
-          </button>
-        )}
+        <button className="btn primary block" onClick={begin}>
+          ▶ Start workout
+        </button>
+        {auto && <p className="small muted center-text">Hands-free: the workout runs itself from here. Pause or skip any time.</p>}
       </div>
     );
   }
@@ -734,19 +673,6 @@ export default function Player({ dayId }: { dayId: string }) {
         </div>
       )}
 
-      {inputs}
-
-      {(sug?.lastSummary || sug?.note) && (
-        <div className="card tight">
-          {sug?.lastSummary && (
-            <div className="small">
-              <span className="muted">Last time:</span> {sug.lastSummary} {weighted ? settings.unit : ""}
-            </div>
-          )}
-          {sug?.note && <div className="small accent">{sug.note}</div>}
-        </div>
-      )}
-
       <div className="row gap wrap">
         <button className="btn ghost sm" onClick={() => setShowHow((v) => !v)}>
           {showHow ? "Hide" : "How to"}
@@ -754,13 +680,11 @@ export default function Player({ dayId }: { dayId: string }) {
         <button className="btn ghost sm" onClick={() => setShowSwap((v) => !v)}>
           ⇄ Swap
         </button>
-        <a className="btn ghost sm" href={videoUrl(exercise)} target="_blank" rel="noreferrer">
-          ▶ Video
-        </a>
       </div>
 
       {showHow && (
         <div className="card">
+          <MotionDemo key={exercise.id} id={exercise.id} />
           <ol className="cues">
             {exercise.cues.map((c) => (
               <li key={c}>{c}</li>
@@ -786,6 +710,19 @@ export default function Player({ dayId }: { dayId: string }) {
               <span className="small muted">{canDo(o, settings.equipment) ? o.pattern : "needs " + (o.needs ?? []).join(", ")}</span>
             </button>
           ))}
+        </div>
+      )}
+
+      {inputs}
+
+      {(sug?.lastSummary || sug?.note) && (
+        <div className="card tight">
+          {sug?.lastSummary && (
+            <div className="small">
+              <span className="muted">Last time:</span> {sug.lastSummary} {weighted ? settings.unit : ""}
+            </div>
+          )}
+          {sug?.note && <div className="small accent">{sug.note}</div>}
         </div>
       )}
 

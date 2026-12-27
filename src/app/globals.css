@@ -212,3 +212,26 @@ p { margin: 6px 0; }
 .weight-row:first-child { border-top: 0; }
 .block-label.sm { width: 32px; height: 26px; font-size: 13px; }
 .num-input { width: 96px; flex: none; text-align: center; font-size: 18px; }
+
+/* Animated exercise demos */
+.motion { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 8px 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.motion svg { width: 100%; max-width: 340px; height: auto; display: block; }
+.motion-say { font-weight: 700; font-size: 17px; color: var(--accent-2); text-align: center; min-height: 26px; }
+.motion-hint { font-size: 12px; color: var(--muted); }
+.motion line, .motion path { stroke-linecap: round; stroke-linejoin: round; }
+.m-floor { stroke: var(--line); stroke-width: 2; }
+.m-prop { stroke: #3b4352; }
+.motion .m-prop.box { stroke-linecap: butt; }
+.m-edge { fill: none; stroke: var(--card); stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
+.m-prop.dark { stroke: #5b6475; }
+.m-prop-fill { fill: #5b6475; }
+.m-cable { stroke: #8b94a5; }
+.m-limb { stroke: #8fa3c4; }
+.m-limb.far { stroke: #61708c; }
+.m-limb.hot { stroke: var(--accent); }
+.m-limb.far.hot { stroke: #8c4a30; }
+.m-hot { fill: var(--accent); }
+.m-head { fill: #8fa3c4; }
+.m-hair { fill: #8fa3c4; }
+.m-weight { fill: var(--text); }
+.m-weight-line { stroke: var(--text); stroke-width: 4; }

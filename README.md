@@ -5,7 +5,7 @@ Guided dumbbell & kettlebell strength training you can run from your phone — a
 **Live app:** https://noel-fitness.vercel.app
 
 - **12-week program**, 4 full-body sessions/week, 30, 45 or 60 min each — your choice per workout (Foundation → Build → Strength, deload every 4th week)
-- **Guided player**: warm-up timer, set-by-set targets, rest timer with beeps/vibration, timed holds with "switch sides" cue, screen stays awake
+- **Guided player**: set-by-set targets, animated How to for every exercise, rest timer with beeps/vibration, timed holds with "switch sides" cue, screen stays awake
 - **Auto progression** (double progression): suggests your next weight from what you logged last time
 - **Travel mode / equipment toggles**: no bench or box? Exercises auto-swap to floor/standing versions. Tap "Swap" for alternatives any time
 - **Core work** every session: McGill Big 3, dead bugs, carries, Turkish get-ups

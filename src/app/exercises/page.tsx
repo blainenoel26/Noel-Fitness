@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { EXERCISES, videoUrl } from "@/lib/exercises";
+import MotionDemo from "@/components/Motion";
+import { EXERCISES } from "@/lib/exercises";
 
 const GEAR_LABEL = { db: "Dumbbell", kb: "Kettlebell" } as const;
 
@@ -27,6 +28,7 @@ export default function ExercisesPage() {
           </button>
           {open === e.id && (
             <div className="ex-detail">
+              <MotionDemo id={e.id} />
               <div className="small muted">
                 {e.implements.length ? e.implements.map((i) => GEAR_LABEL[i]).join(" or ") : "Bodyweight"}
                 {e.needs?.length ? ` · needs ${e.needs.join(", ")}` : ""}
@@ -41,9 +43,6 @@ export default function ExercisesPage() {
               {e.swaps.length > 0 && (
                 <div className="small muted">Alternatives: {e.swaps.map((s) => EXERCISES[s]?.name).join(", ")}</div>
               )}
-              <a className="btn ghost sm" href={videoUrl(e)} target="_blank" rel="noreferrer">
-                ▶ Watch form videos
-              </a>
             </div>
           )}
         </div>

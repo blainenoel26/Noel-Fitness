@@ -1,4 +1,4 @@
-import { EXERCISES, WARMUP, type Exercise, type Role, type WarmupMove } from "./exercises";
+import { EXERCISES, type Exercise, type Role } from "./exercises";
 
 // 12-week block-periodised program, 4 sessions/week. Each muscle group is
 // trained twice a week for ~10-16 hard sets, using double progression.
@@ -164,8 +164,7 @@ export function getDay(id: string) {
 // ---------- Flattened guided steps ----------
 
 export type Step =
-  | { kind: "warmup"; move: WarmupMove; index: number; total: number }
-  | { kind: "prep" } // "weights you'll need" screen between warm-up and set 1
+  | { kind: "prep" } // "weights you'll need" screen before set 1
   | {
       kind: "set";
       key: string; // unique per step
@@ -209,8 +208,7 @@ const LENGTH_ADJ: Record<SessionLength, { sets: Partial<Record<Role, number>>; c
 
 export function buildSteps(day: Day, info: WeekInfo, length: SessionLength = 45): Step[] {
   const adj = LENGTH_ADJ[length];
-  const steps: Step[] = WARMUP.map((move, i) => ({ kind: "warmup", move, index: i, total: WARMUP.length }));
-  steps.push({ kind: "prep" });
+  const steps: Step[] = [{ kind: "prep" }];
   const pi = PHASE_INDEX[info.phase.key];
 
   const blocks = day.blocks
@@ -310,7 +308,7 @@ export function workSeconds(s: Extract<Step, { kind: "set" }>, ex: Exercise) {
 }
 
 // Calorie estimate from MET values (Compendium of Physical Activities):
-// warm-up ~3.5, resistance supersets ~5, swings/power ~6, core ~3.8,
+// resistance supersets ~5, swings/power ~6, core ~3.8,
 // conditioning intervals ~8. Rest time counts toward each block's MET.
 const MET: Partial<Record<Role, number>> = { conditioning: 8, power: 6, core: 3.8 };
 export function estimateCalories(steps: Step[], done: (key: string) => boolean, elapsedSec: number, kg: number) {
@@ -319,8 +317,7 @@ export function estimateCalories(steps: Step[], done: (key: string) => boolean, 
   for (const st of steps) {
     let met: number;
     let t: number;
-    if (st.kind === "warmup") [met, t] = [3.5, st.move.seconds];
-    else if (st.kind === "prep") [met, t] = [2, PREP_SECONDS];
+    if (st.kind === "prep") [met, t] = [2, PREP_SECONDS];
     else {
       if (!done(st.key)) continue;
       [met, t] = [MET[st.role] ?? 5, workSeconds(st, EXERCISES[st.exerciseId]) + st.rest];
@@ -332,12 +329,11 @@ export function estimateCalories(steps: Step[], done: (key: string) => boolean, 
   return Math.round(((avgMet * 3.5 * kg) / 200) * (elapsedSec / 60));
 }
 
-// Session length: set timers plus rest, warm-up and the weights screen.
+// Session length: set timers plus rest and the weights screen.
 export function estimateMinutes(steps: Step[]) {
   let s = 0;
   for (const st of steps) {
-    if (st.kind === "warmup") s += st.move.seconds;
-    else if (st.kind === "prep") s += PREP_SECONDS;
+    if (st.kind === "prep") s += PREP_SECONDS;
     else s += workSeconds(st, EXERCISES[st.exerciseId]) + st.rest;
   }
   return Math.round(s / 60);

@@ -90,7 +90,7 @@ export default function ProgramPage() {
               </div>
             </div>
           ))}
-          <div className="small muted">+ 3.5-minute guided warm-up and a weights check</div>
+          <div className="small muted">Starts with a weights check</div>
         </div>
       ))}
 

@@ -891,23 +891,6 @@ export const EXERCISES: Record<string, Exercise> = {
   },
 };
 
-export interface WarmupMove {
-  name: string;
-  seconds: number;
-  cue: string;
-}
-
-export const WARMUP: WarmupMove[] = [
-  { name: "Jumping jacks + arm circles", seconds: 45, cue: "Raise your heart rate; big arm circles every 10 seconds" },
-  { name: "World's greatest stretch", seconds: 45, cue: "Lunge, elbow to instep, rotate the arm up. Alternate sides" },
-  { name: "Bodyweight squat + pry", seconds: 40, cue: "Sit deep, push knees out with elbows, rock gently" },
-  { name: "Hip hinge drill", seconds: 40, cue: "Hands on hips, push them back, flat back, stand tall" },
-];
-
-export function videoUrl(ex: Exercise) {
-  return `https://www.youtube.com/results?search_query=${encodeURIComponent(ex.name + " proper form")}`;
-}
-
 export interface EquipmentSettings {
   db: boolean;
   kb: boolean;
